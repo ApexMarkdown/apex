@@ -1,10 +1,12 @@
 Inbox:
-	- Code block containing image markup renders empty
+	- Consecutive lines with a pipe inside a bare URL become a relaxed table
+		Autolink wraps the URL first, so the label still contains |. Two such lines get a separator and the links split. A pipe only in a handwritten destination is encoded to %7C first and stays a link. Timecodes and IAL braces in URLs are fine.
+	- Code block containing image markup renders empty @done
 		This doesn't seem to be happening anymore
 	Feature Requests:
 	Ideas:
 	Bugs:
-	- Quoted image titles with parentheses leak ") when attributes are present @priority(4)
+	- Quoted image titles with parentheses leak ") when attributes are present @priority(4) @done
 		See HANDOFF-image-title-parens.md. apex_preprocess_image_attributes stops at the first ).
 Archive:
 Search Definitions:

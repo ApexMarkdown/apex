@@ -3247,6 +3247,29 @@ void test_emoji(void) {
     assert_contains(html, "😄", "Typo :smlie: still autocorrects to smile");
     apex_free_string(html);
 
+    /* Shortcodes inside a URL stay as typed. Link text and prose still convert. */
+    const char *emoji_urls =
+        "![x](/a/:smlie:/img.png)\n\n"
+        "[see :smile:](/a/:smlie:/link.html)\n\n"
+        "<img src=\"/a/:smlie:/raw.png\">\n\n"
+        "[elink][er]\n\n"
+        "[er]: /a/:smlie:/ref.html \"say :smile:\"\n\n"
+        "<https://x.com/:smile:/auto>\n\n"
+        "see http://x.com/:smlie:/bare here\n\n"
+        "prose :smile: and :smlie:\n";
+    html = apex_markdown_to_html(emoji_urls, strlen(emoji_urls), &unified);
+    assert_contains(html, "src=\"/a/:smlie:/img.png\"", "Fuzzy shortcode stays in an image destination");
+    assert_contains(html, "href=\"/a/:smlie:/link.html\"", "Fuzzy shortcode stays in a link destination");
+    assert_contains(html, "see 😄", "Emoji still converts in link text");
+    assert_contains(html, "src=\"/a/:smlie:/raw.png\"", "Fuzzy shortcode stays in a raw image attribute");
+    assert_contains(html, "href=\"/a/:smlie:/ref.html\"", "Fuzzy shortcode stays in a reference definition URL");
+    assert_contains(html, "href=\"https://x.com/:smile:/auto\"", "Exact shortcode stays in an autolink href");
+    assert_contains(html, ">https://x.com/:smile:/auto<", "Exact shortcode stays in autolink text");
+    assert_contains(html, "href=\"http://x.com/:smlie:/bare\"", "Fuzzy shortcode stays in a bare URL");
+    assert_contains(html, ">http://x.com/:smlie:/bare<", "Fuzzy shortcode stays in bare URL text");
+    assert_contains(html, "prose 😄 and 😄", "Emoji in prose still converts beside a URL");
+    apex_free_string(html);
+
     bool had_failures = suite_end(suite_failures);
     print_suite_title("Emoji Tests", had_failures, false);
 }
@@ -3758,6 +3781,65 @@ void test_sup_sub(void) {
     assert_contains(html, "<sup>2</sup>", "Superscript processed in nested list line");
     assert_contains(html, "<sub>2</sub>", "Subscript processed in nested list line");
     assert_contains(html, "<mark>highlight</mark>", "Highlight processed in nested list line");
+    apex_free_string(html);
+
+    /* Tildes and carets in URLs stay literal. */
+    const char *urls =
+        "![x](/a/iCloud~net~shinyfrog~lettera/e.png)\n\n"
+        "[a](/a/b~c~d/e.html)\n\n"
+        "![pic](~/Pictures/b.png)\n\n"
+        "<img src=\"/a/iCloud~net~shinyfrog~lettera/e.png\" width=\"392px\">\n\n"
+        "<a href=\"/a/b^c/d\">x</a>\n\n"
+        "[link][r]\n\n"
+        "[r]: /a/b~c~d/e.html \"t~x~y\"\n\n"
+        "<https://x.com/a~b~c>\n\n"
+        "see http://x.com/~user/a~b~c/z here\n";
+    html = apex_markdown_to_html(urls, strlen(urls), &opts);
+    assert_contains(html, "src=\"/a/iCloud~net~shinyfrog~lettera/e.png\"", "Tildes stay in an image destination");
+    assert_contains(html, "href=\"/a/b~c~d/e.html\"", "Tildes stay in a link destination");
+    assert_contains(html, "<img", "Home path in a destination is still an image");
+    assert_contains(html, "src=\"~/Pictures/b.png\"", "Home path stays in an image destination");
+    assert_contains(html, "src=\"/a/iCloud~net~shinyfrog~lettera/e.png\" width=\"392px\"", "Tildes stay in a raw img attribute");
+    assert_contains(html, "href=\"/a/b^c/d\"", "Caret stays in a raw href");
+    assert_contains(html, "href=\"/a/b~c~d/e.html\"", "Tildes stay in a reference definition URL");
+    assert_contains(html, "title=\"t~x~y\"", "Tildes stay in a reference definition title");
+    assert_contains(html, "href=\"https://x.com/a~b~c\"", "Tildes stay in an autolink");
+    assert_contains(html, "href=\"http://x.com/~user/a~b~c/z\"", "Tildes stay in a bare URL");
+    assert_not_contains(html, "<sub>", "URLs are not rewritten into subscript");
+    assert_not_contains(html, "%3Csub", "URL tags are not percent-encoded subscript");
+    assert_not_contains(html, "<u>", "Bare URLs are not rewritten into underline");
+    assert_not_contains(html, "<sup>", "Carets in URLs are not rewritten into superscript");
+    apex_free_string(html);
+
+    /* Prose still converts in the same document as a URL. Link text converts; the destination does not. */
+    const char *urls_with_prose =
+        "![x](/a/iCloud~net~shinyfrog~lettera/e.png)\n\n"
+        "H~2~O and ~under~ and E=mc^2\n\n"
+        "[H~2~O](/a/b~c~d)\n";
+    html = apex_markdown_to_html(urls_with_prose, strlen(urls_with_prose), &opts);
+    assert_contains(html, "src=\"/a/iCloud~net~shinyfrog~lettera/e.png\"", "Image destination stays literal beside prose");
+    assert_contains(html, "H<sub>2</sub>O", "Subscript still works beside a URL");
+    assert_contains(html, "<u>under</u>", "Underline still works beside a URL");
+    assert_contains(html, "E=mc<sup>2</sup>", "Superscript still works beside a URL");
+    assert_contains(html, "href=\"/a/b~c~d\"", "Link destination stays literal when the link text has a subscript");
+    assert_contains(html, "<sub>2</sub>", "Subscript still works in link text");
+    apex_free_string(html);
+
+    /* Footnote definitions are prose, so subscript still converts there. */
+    const char *footnote_sub = "Note[^1]\n\n[^1]: H~2~O\n";
+    html = apex_markdown_to_html(footnote_sub, strlen(footnote_sub), &opts);
+    assert_contains(html, "<sub>2</sub>", "Subscript still works in a footnote definition");
+    apex_free_string(html);
+
+    /* A stray < in prose must not swallow the rest of the line. */
+    html = apex_markdown_to_html("if a < b then H~2~O", 20, &opts);
+    assert_contains(html, "<sub>2</sub>", "Subscript still works after a stray <");
+    apex_free_string(html);
+
+    /* A home path in prose is not subscript. */
+    html = apex_markdown_to_html("Copy ~/Documents/a.png", 23, &opts);
+    assert_contains(html, "~/Documents/a.png", "Home path in prose stays literal");
+    assert_not_contains(html, "<sub>", "Home path in prose is not subscript");
     apex_free_string(html);
 
     /* Indented line that is real code (no list marker): still no processing */
