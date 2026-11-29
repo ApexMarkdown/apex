@@ -954,7 +954,13 @@ static char *apex_preprocess_autolinks(const char *text, const apex_options *opt
                 if ((url_len > 6 && strncmp(start, "http://", 7) == 0) ||
                     (url_len > 7 && strncmp(start, "https://", 8) == 0) ||
                     (url_len > 7 && strncmp(start, "mailto:", 7) == 0)) {
-                    size_t needed = 2 + url_len + 3 + url_len + 2; /* [url](url) */
+                    /* Escape | in the label so a later table parse does not
+                     * split the address. The href keeps the raw pipe. */
+                    size_t label_len = url_len;
+                    for (size_t i = 0; i < url_len; i++) {
+                        if (start[i] == '|') label_len++;
+                    }
+                    size_t needed = 2 + label_len + 3 + url_len + 2; /* [url](url) */
                     if ((size_t)(w - out) + needed + 1 > cap) {
                         size_t used = (size_t)(w - out);
                         cap = (used + needed + 1) * 2;
@@ -964,7 +970,10 @@ static char *apex_preprocess_autolinks(const char *text, const apex_options *opt
                         w = out + used;
                     }
                     *w++ = '[';
-                    memcpy(w, start, url_len); w += url_len;
+                    for (size_t i = 0; i < url_len; i++) {
+                        if (start[i] == '|') *w++ = '\\';
+                        *w++ = start[i];
+                    }
                     *w++ = ']'; *w++ = '(';
                     memcpy(w, start, url_len); w += url_len;
                     *w++ = ')';
@@ -1120,7 +1129,13 @@ skip_email_candidate:
             if (url_len > 0 &&
                 !(r > text && (r[-1] == '(' || r[-1] == '[')) &&
                 !(r == text && *r == '#' && (r[1] == ' ' || r[1] == '\t' || r[1] == '\n'))) {
-                size_t needed = 2 + link_text_len + 3 + href_len + 2; /* [text](href) */
+                /* Escape | in the label so a later table parse does not
+                 * split the address. The href keeps the raw pipe. */
+                size_t label_len = link_text_len;
+                for (size_t i = 0; i < link_text_len; i++) {
+                    if (link_text[i] == '|') label_len++;
+                }
+                size_t needed = 2 + label_len + 3 + href_len + 2; /* [text](href) */
                 if ((size_t)(w - out) + needed + 1 > cap) {
                     size_t used = (size_t)(w - out);
                     cap = (used + needed + 1) * 2;
@@ -1130,7 +1145,10 @@ skip_email_candidate:
                     w = out + used;
                 }
                 *w++ = '[';
-                memcpy(w, link_text, link_text_len); w += link_text_len;
+                for (size_t i = 0; i < link_text_len; i++) {
+                    if (link_text[i] == '|') *w++ = '\\';
+                    *w++ = link_text[i];
+                }
                 *w++ = ']'; *w++ = '(';
                 memcpy(w, href_text, href_len); w += href_len;
                 *w++ = ')';

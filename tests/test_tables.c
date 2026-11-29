@@ -559,6 +559,32 @@ void test_relaxed_tables(void) {
     assert_contains(html, "<table>", "Relaxed table with wiki links in cells still renders");
     apex_free_string(html);
 
+    /* Pipes inside bare URLs are part of the address, not cell separators. */
+    {
+        apex_options unified = apex_options_for_mode(APEX_MODE_UNIFIED);
+        unified.enable_plugins = false;
+        const char *bare_pipes = "http://x.com/a|b\nhttp://x.com/c|d\n";
+        html = apex_markdown_to_html(bare_pipes, strlen(bare_pipes), &unified);
+        assert_contains(html, "href=\"http://x.com/a%7Cb\"", "Pipe in a bare URL stays in the first link");
+        assert_contains(html, ">http://x.com/a|b<", "Bare URL text still shows the pipe");
+        assert_contains(html, "href=\"http://x.com/c%7Cd\"", "Pipe in a bare URL stays in the second link");
+        assert_not_contains(html, "<table", "Two bare URLs with pipes are not a table");
+        apex_free_string(html);
+
+        const char *sentences = "See http://x.com/a|b today\nSee http://x.com/c|d tomorrow\n";
+        html = apex_markdown_to_html(sentences, strlen(sentences), &unified);
+        assert_contains(html, "href=\"http://x.com/a%7Cb\"", "Piped URL in a sentence stays a link");
+        assert_not_contains(html, "<table", "Sentences with piped URLs are not a table");
+        apex_free_string(html);
+
+        const char *real_cells = "http://x.com/a|b | note\nhttp://x.com/c|d | more\n";
+        html = apex_markdown_to_html(real_cells, strlen(real_cells), &unified);
+        assert_contains(html, "<table", "A pipe outside the URL is still a cell separator");
+        assert_contains(html, "href=\"http://x.com/a%7Cb\"", "URL in a real cell stays a link");
+        assert_contains(html, "<td>note</td>", "Text after the cell separator stays a cell");
+        apex_free_string(html);
+    }
+
     /* Test that relaxed tables are disabled by default in GFM mode */
     apex_options gfm_opts = apex_options_for_mode(APEX_MODE_GFM);
     gfm_opts.enable_tables = true;
