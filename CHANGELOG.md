@@ -2,6 +2,14 @@
 
 All notable changes to Apex will be documented in this file.
 
+## [1.1.57] - 2026-11-29
+
+### Fixed
+
+- **Tildes and carets** in image and link URLs, raw HTML attributes, autolinks, reference definitions, and bare URLs stay literal, so a path such as iCloud~net~shinyfrog or ~/Pictures/x.png is no longer turned into subscript, underline, or superscript.
+- **Emoji shortcodes** inside a URL stay as typed, including a typo such as :smlie: and the visible text of an autolink. A shortcode in ordinary text or link text still converts.
+- **Bare URLs** that contain a pipe, such as `http://x.com/a|b` on consecutive lines, stay links instead of being split into a table. The address still shows the pipe, and a pipe outside the URL is still a cell break.
+
 ## [1.1.56] - 2026-11-27
 
 ### New
@@ -3520,6 +3528,7 @@ Based on [cmark-gfm](https://github.com/github/cmark-gfm) by GitHub
 
 Developed for [Marked](https://marked2app.com) by Brett Terpstra
 
+[1.1.57]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.57
 [1.1.56]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.56
 [1.1.55]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.55
 [1.1.54]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.54
