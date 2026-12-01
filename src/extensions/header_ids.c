@@ -472,6 +472,8 @@ char *apex_extract_heading_text(cmark_node *heading_node) {
     return text;
 }
 
+static bool is_valid_mmd_id(const char *s);
+
 /**
  * Extract manual header ID from heading text
  * Supports:
@@ -484,7 +486,8 @@ char *apex_extract_heading_text(cmark_node *heading_node) {
  * @param manual_id_out Output parameter for extracted ID (must be freed by caller)
  * @return true if manual ID was found and extracted
  */
-bool apex_extract_manual_header_id(char **heading_text, char **manual_id_out) {
+bool apex_extract_manual_header_id(char **heading_text, char **manual_id_out,
+                                       bool mmd_header_ids) {
     if (!heading_text || !*heading_text || !manual_id_out) {
         return false;
     }
@@ -493,8 +496,9 @@ bool apex_extract_manual_header_id(char **heading_text, char **manual_id_out) {
     size_t len = strlen(text);
     if (len == 0) return false;
 
-    /* Try MultiMarkdown format: [id] at the end */
-    const char *mmd_start = strrchr(text, '[');
+    /* Try MultiMarkdown format: [id] at the end. A space inside the brackets
+     * means the text belongs in the heading, not in the id. */
+    const char *mmd_start = mmd_header_ids ? strrchr(text, '[') : NULL;
     if (mmd_start) {
         const char *mmd_end = strchr(mmd_start, ']');
         if (mmd_end && mmd_end > mmd_start + 1) {
@@ -512,10 +516,16 @@ bool apex_extract_manual_header_id(char **heading_text, char **manual_id_out) {
                 /* Extract ID */
                 size_t id_len = mmd_end - mmd_start - 1;
                 if (id_len > 0) {
-                    *manual_id_out = malloc(id_len + 1);
-                    if (*manual_id_out) {
-                        memcpy(*manual_id_out, mmd_start + 1, id_len);
-                        (*manual_id_out)[id_len] = '\0';
+                    char *candidate = malloc(id_len + 1);
+                    if (candidate) {
+                        memcpy(candidate, mmd_start + 1, id_len);
+                        candidate[id_len] = '\0';
+                    }
+                    /* Whitespace or % is heading text (or a metadata variable), not an id. */
+                    if (!candidate || !is_valid_mmd_id(candidate)) {
+                        free(candidate);
+                    } else {
+                        *manual_id_out = candidate;
 
                         /* Remove [id] from text */
                         size_t prefix_len = mmd_start - text;
@@ -623,7 +633,7 @@ static bool is_valid_mmd_id(const char *s) {
  * a link. If the heading is ONLY [id] (e.g. "# [mermaid]"), keep it as a link
  * to avoid empty headings.
  */
-bool apex_process_manual_header_id(cmark_node *heading_node) {
+bool apex_process_manual_header_id(cmark_node *heading_node, bool mmd_header_ids) {
     if (!heading_node || cmark_node_get_type(heading_node) != CMARK_NODE_HEADING) {
         return false;
     }
@@ -645,7 +655,7 @@ bool apex_process_manual_header_id(cmark_node *heading_node) {
         if (!text_copy) continue;
 
         char *manual_id = NULL;
-        bool found = apex_extract_manual_header_id(&text_copy, &manual_id);
+        bool found = apex_extract_manual_header_id(&text_copy, &manual_id, mmd_header_ids);
 
         if (found && manual_id) {
             /* Discard previous match - we want the rightmost */
@@ -690,6 +700,7 @@ bool apex_process_manual_header_id(cmark_node *heading_node) {
 
     /* Edge case: [id] was parsed as a link (ref existed). If it's the last
      * element and there's other content, treat as MMD heading ID. */
+    if (!mmd_header_ids) return false;
     cmark_node *last = NULL;
     cmark_node *child = cmark_node_first_child(heading_node);
     while (child) {

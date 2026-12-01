@@ -1256,6 +1256,57 @@ void test_header_ids(void) {
     assert_contains(html, "<a href=\"https://example.com\"", "MMD [id] in middle: remains link");
     apex_free_string(html);
 
+    /* Trailing [id] with no spaces is a manual header id in unified and MMD. */
+    const char *manual_id = "### This is the headline [custom-id]\n";
+    html = apex_markdown_to_html(manual_id, strlen(manual_id), &opts);
+    assert_contains(html, "id=\"custom-id\"", "Unified: trailing [custom-id] becomes the header id");
+    assert_contains(html, ">This is the headline</h3>", "Unified: [custom-id] is removed from the heading text");
+    apex_free_string(html);
+
+    const char *hyphen_id = "### Part [part-2]\n";
+    html = apex_markdown_to_html(hyphen_id, strlen(hyphen_id), &opts);
+    assert_contains(html, "id=\"part-2\"", "Unified: hyphenated [part-2] is an id");
+    assert_contains(html, ">Part</h3>", "Unified: [part-2] is removed from the heading text");
+    apex_free_string(html);
+
+    /* A space means the brackets are heading text, not an id. */
+    const char *spaced_brackets = "### This is the end [part 2]\n";
+    html = apex_markdown_to_html(spaced_brackets, strlen(spaced_brackets), &opts);
+    assert_contains(html, "[part 2]", "Unified: [part 2] stays in the heading");
+    assert_not_contains(html, "id=\"part 2\"", "Unified: spaced brackets are not the header id");
+    assert_not_contains(html, "id=\"part2\"", "Unified: spaced brackets are not compacted into an id");
+    apex_free_string(html);
+
+    apex_options mmd_mode = apex_options_for_mode(APEX_MODE_MULTIMARKDOWN);
+    html = apex_markdown_to_html(manual_id, strlen(manual_id), &mmd_mode);
+    assert_contains(html, "id=\"custom-id\"", "MMD mode: trailing [custom-id] is on by default");
+    assert_contains(html, ">This is the headline</h3>", "MMD mode: bracket id is removed from the heading");
+    apex_free_string(html);
+
+    apex_options gfm_mode = apex_options_for_mode(APEX_MODE_GFM);
+    html = apex_markdown_to_html(manual_id, strlen(manual_id), &gfm_mode);
+    assert_contains(html, "[custom-id]", "GFM: trailing [custom-id] stays in the heading");
+    assert_not_contains(html, "id=\"custom-id\"", "GFM: trailing [custom-id] is not a header id");
+    apex_free_string(html);
+
+    gfm_mode.mmd_header_ids = true;
+    html = apex_markdown_to_html(manual_id, strlen(manual_id), &gfm_mode);
+    assert_contains(html, "id=\"custom-id\"", "GFM with mmd_header_ids: trailing [custom-id] becomes the id");
+    assert_not_contains(html, "[custom-id]", "GFM with mmd_header_ids: bracket id is removed");
+    apex_free_string(html);
+
+    apex_options unified_off = apex_options_default();
+    unified_off.mmd_header_ids = false;
+    html = apex_markdown_to_html(manual_id, strlen(manual_id), &unified_off);
+    assert_contains(html, "[custom-id]", "Unified with mmd_header_ids off: brackets stay in the heading");
+    assert_not_contains(html, "id=\"custom-id\"", "Unified with mmd_header_ids off: brackets are not the id");
+    apex_free_string(html);
+
+    const char *kramdown_id = "# Title {#kid}\n";
+    html = apex_markdown_to_html(kramdown_id, strlen(kramdown_id), &unified_off);
+    assert_contains(html, "id=\"kid\"", "Kramdown {#id} still works when MMD header ids are off");
+    apex_free_string(html);
+
     /* Table cell text must not be injected into later heading tags.
      * GFM table nodes are numbered just above CMARK_NODE_HEADING, so a range
      * check treated the table, its header row, and its cells as headings. */

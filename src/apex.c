@@ -3030,6 +3030,7 @@ apex_options apex_options_default(void) {
     /* Header IDs */
     opts.generate_header_ids = true;
     opts.header_anchors = false;  /* Use header IDs by default, not anchor tags */
+    opts.mmd_header_ids = true;  /* Unified default: trailing [id] is a header id */
     opts.id_format = 0;  /* GFM format (with dashes) */
     opts.toc_min = 1;
     opts.toc_max = 3;
@@ -3176,6 +3177,7 @@ apex_options apex_options_for_mode(apex_mode_t mode) {
             opts.unsafe = false;  /* CommonMark mode: replace HTML comments with "raw HTML omitted" */
             opts.hardbreaks = false;
             opts.id_format = 0;  /* GFM format (default) */
+            opts.mmd_header_ids = false;
             opts.relaxed_tables = false;  /* CommonMark has no tables */
             opts.per_cell_alignment = false;  /* CommonMark: no per-cell alignment */
             opts.allow_mixed_list_markers = false;  /* CommonMark: current behavior (separate lists) */
@@ -3214,6 +3216,7 @@ apex_options apex_options_for_mode(apex_mode_t mode) {
             opts.unsafe = false;  /* GFM mode: replace HTML comments with "raw HTML omitted" */
             opts.hardbreaks = true;  /* GFM treats newlines as hard breaks */
             opts.id_format = 0;  /* GFM format */
+            opts.mmd_header_ids = false;
             opts.relaxed_tables = false;  /* GFM uses standard table syntax */
             opts.per_cell_alignment = false;  /* GFM: no per-cell alignment */
             opts.allow_mixed_list_markers = false;  /* GFM: current behavior (separate lists) */
@@ -3253,6 +3256,7 @@ apex_options apex_options_for_mode(apex_mode_t mode) {
             opts.enable_metadata_transforms = false;
             opts.hardbreaks = false;
             opts.id_format = 1;  /* MMD format */
+            opts.mmd_header_ids = true;
             opts.allow_mixed_list_markers = true;  /* MultiMarkdown: inherit type from first item */
             opts.allow_alpha_lists = false;  /* MultiMarkdown: no alpha lists */
             opts.enable_citations = true;  /* MultiMarkdown: citations enabled (if bibliography provided) */
@@ -3293,6 +3297,7 @@ apex_options apex_options_for_mode(apex_mode_t mode) {
             opts.enable_metadata_transforms = false;
             opts.hardbreaks = false;
             opts.id_format = 2;  /* Kramdown format */
+            opts.mmd_header_ids = false;
             opts.relaxed_tables = true;  /* Kramdown supports relaxed tables */
             opts.per_cell_alignment = false;  /* Kramdown: no per-cell alignment */
             opts.allow_mixed_list_markers = false;  /* Kramdown: current behavior (separate lists) */
@@ -3312,6 +3317,7 @@ apex_options apex_options_for_mode(apex_mode_t mode) {
             opts.enable_wiki_links = false;  /* Disabled by default - use --wikilinks to enable */
             opts.enable_math = true;
             opts.id_format = 0;  /* GFM format (default, can be overridden with --id-format) */
+            opts.mmd_header_ids = true;
             opts.relaxed_tables = true;  /* Unified mode supports relaxed tables */
             opts.per_cell_alignment = true;  /* Unified mode: per-cell alignment enabled by default */
             opts.allow_mixed_list_markers = true;  /* Unified: inherit type from first item */
@@ -3351,6 +3357,7 @@ apex_options apex_options_for_mode(apex_mode_t mode) {
             opts.enable_wiki_links = false;
             opts.enable_marked_extensions = false;
             opts.enable_py_callouts = false;
+            opts.mmd_header_ids = false;
             opts.enable_indices = false;
             opts.enable_mmark_index_syntax = false;
             opts.enable_textindex_syntax = false;
@@ -6202,7 +6209,7 @@ char *apex_markdown_to_html(const char *markdown, size_t len, const apex_options
         while ((event = cmark_iter_next(iter)) != CMARK_EVENT_DONE) {
             cmark_node *node = cmark_iter_get_node(iter);
             if (event == CMARK_EVENT_ENTER && cmark_node_get_type(node) == CMARK_NODE_HEADING) {
-                apex_process_manual_header_id(node);
+                apex_process_manual_header_id(node, options->mmd_header_ids);
             }
         }
         cmark_iter_free(iter);

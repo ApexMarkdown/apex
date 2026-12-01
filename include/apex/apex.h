@@ -199,6 +199,7 @@ typedef struct apex_options {
     /* Header ID generation */
     bool generate_header_ids;  /* Generate IDs for headers */
     bool header_anchors;  /* Generate <a> anchor tags instead of header IDs */
+    bool mmd_header_ids;  /* Trailing [id] on a heading is a MultiMarkdown header id */
     int id_format;  /* 0=GFM (with dashes), 1=MMD (no dashes) */
 
     /* TOC depth defaults (used by -t toc and by HTML TOC markers without an explicit range) */
