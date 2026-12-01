@@ -2,6 +2,17 @@
 
 All notable changes to Apex will be documented in this file.
 
+## [1.1.58] - 2026-11-30
+
+### Changed
+
+- **CommonMark, GFM, Kramdown, and Quarto** leave a trailing `[id]` in the heading text unless the flag is turned on.
+- **Bracket text** with a space, such as `[part 2]`, stays in the heading. Hyphens, underscores, colons, and periods are still valid ids.
+
+### New
+
+- **Header ids** can be set with a trailing `[custom-id]` on a heading. This is on by default in MultiMarkdown and unified mode, and `--mmd-header-id` / `--no-mmd-header-id` override it. A document can also set `mmd-header-ids`.
+
 ## [1.1.57] - 2026-11-29
 
 ### Fixed
@@ -3528,6 +3539,7 @@ Based on [cmark-gfm](https://github.com/github/cmark-gfm) by GitHub
 
 Developed for [Marked](https://marked2app.com) by Brett Terpstra
 
+[1.1.58]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.58
 [1.1.57]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.57
 [1.1.56]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.56
 [1.1.55]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.55
