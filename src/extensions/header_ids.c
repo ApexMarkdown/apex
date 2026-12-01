@@ -382,13 +382,30 @@ char *apex_generate_header_id(const char *text, apex_id_format_t format) {
     }
     /* MMD format: preserve leading/trailing dashes */
 
+    apex_limit_header_id(id);
+
     /* If result is empty, use "header" */
-    if (strlen(id) == 0) {
+    if (id[0] == '\0') {
         free(id);
         return strdup("header");
     }
 
     return id;
+}
+
+void apex_limit_header_id(char *id) {
+    if (!id) return;
+    size_t len = strlen(id);
+    if (len <= APEX_HEADER_ID_MAX) return;
+
+    size_t cut = APEX_HEADER_ID_MAX;
+    size_t min_cut = APEX_HEADER_ID_MAX > 64 ? APEX_HEADER_ID_MAX - 64 : 0;
+    while (cut > min_cut && id[cut - 1] != '-') cut--;
+    if (cut > min_cut && id[cut - 1] == '-') cut--;
+    if (cut == min_cut) cut = APEX_HEADER_ID_MAX;
+    while (cut > 0 && id[cut - 1] == '-') cut--;
+    if (cut == 0) cut = APEX_HEADER_ID_MAX;
+    id[cut] = '\0';
 }
 
 /**

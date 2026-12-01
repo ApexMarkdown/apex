@@ -1307,6 +1307,63 @@ void test_header_ids(void) {
     assert_contains(html, "id=\"kid\"", "Kramdown {#id} still works when MMD header ids are off");
     apex_free_string(html);
 
+    /* A heading of ~530 characters used to truncate the id attribute at 512
+     * bytes and drop the closing quote, so later headings were swallowed. */
+    {
+        FILE *f = fopen("tests/fixtures/long_heading_id_repro.md", "r");
+        if (!f) {
+            test_result(false, "long heading fixture opens");
+        } else {
+            fseek(f, 0, SEEK_END);
+            long file_size = ftell(f);
+            fseek(f, 0, SEEK_SET);
+            char *markdown = file_size > 0 ? malloc((size_t)file_size + 1) : NULL;
+            if (!markdown) {
+                test_result(false, "long heading fixture allocates");
+            } else {
+                size_t nread = fread(markdown, 1, (size_t)file_size, f);
+                markdown[nread] = '\0';
+                html = apex_markdown_to_html(markdown, nread, &opts);
+                assert_contains(html, "id=\"short-list-heading-stays-intact\"",
+                    "long heading: short list heading keeps a closed id");
+                assert_contains(html, "id=\"next-chapter-must-survive\"",
+                    "long heading: following h2 keeps its own id");
+                assert_contains(html, "id=\"final-marker\"",
+                    "long heading: final h2 keeps its own id");
+                assert_contains(html, "id=\"the-media-does-influence-our-thinking-",
+                    "long heading: truncated slug still identifies the heading");
+                assert_not_contains(html, "contrarian-trades-at-this-juncture\"",
+                    "long heading: slug is truncated");
+                assert_not_contains(html, "indias-answ>",
+                    "long heading: truncation keeps the closing quote");
+                int heading_tags = 0;
+                int closed_ids = 0;
+                for (const char *p = html; p && *p; ) {
+                    const char *tag = strstr(p, "<h");
+                    if (!tag) break;
+                    if (tag[2] < '1' || tag[2] > '6') {
+                        p = tag + 2;
+                        continue;
+                    }
+                    const char *end = strchr(tag, '>');
+                    if (!end) break;
+                    heading_tags++;
+                    const char *idat = strstr(tag, "id=\"");
+                    if (idat && idat < end) {
+                        const char *quote = strchr(idat + 4, '"');
+                        if (quote && quote < end) closed_ids++;
+                    }
+                    p = end + 1;
+                }
+                test_result(heading_tags == 9 && closed_ids == 9,
+                    "long heading: every heading id closes before >");
+                apex_free_string(html);
+                free(markdown);
+            }
+            fclose(f);
+        }
+    }
+
     /* Table cell text must not be injected into later heading tags.
      * GFM table nodes are numbered just above CMARK_NODE_HEADING, so a range
      * check treated the table, its header row, and its cells as headings. */
