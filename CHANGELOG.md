@@ -2,6 +2,16 @@
 
 All notable changes to Apex will be documented in this file.
 
+## [1.1.59] - 2026-12-01
+
+### Changed
+
+- **Header ids** are capped at 512 characters and cut on a nearby dash, so the slug does not end mid-word.
+
+### Fixed
+
+- **Long headings** keep a closed `id` attribute when the slug is truncated, so the following headings are no longer swallowed into the attribute.
+
 ## [1.1.58] - 2026-11-30
 
 ### Changed
@@ -3539,6 +3549,7 @@ Based on [cmark-gfm](https://github.com/github/cmark-gfm) by GitHub
 
 Developed for [Marked](https://marked2app.com) by Brett Terpstra
 
+[1.1.59]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.59
 [1.1.58]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.58
 [1.1.57]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.57
 [1.1.56]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.56
