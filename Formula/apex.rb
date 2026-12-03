@@ -7,25 +7,26 @@
 class Apex < Formula
   desc "Unified Markdown processor supporting CommonMark, GFM, MultiMarkdown, and Kramdown"
   homepage "https://github.com/ApexMarkdown/apex"
-  version "1.1.58"
+  version "1.1.59"
   license "MIT"
 
   depends_on "libyaml"
 
   on_macos do
     url "https://github.com/ApexMarkdown/apex/releases/download/v#{version}/apex-#{version}-macos-universal.tar.gz"
-    sha256 "645c2c0662d33143ec42623be297bc6e20b97d470dcb3f8d7c07141754834b91"
+    sha256 "e75cd828316bcbd9c2c7d57920ef971296d49b4a6fc4a2def3688b8944a44aa4"
   end
 
   on_linux do
     if Hardware::CPU.intel?
       url "https://github.com/ApexMarkdown/apex/releases/download/v#{version}/apex-#{version}-linux-x86_64.tar.gz"
-      sha256 "fc02517ddf6afe2b5ae5f708737994c0e6bc95fee33d9a538cc6e09c7ebfe05d"
+      sha256 "a0ab8e8210267e697a5098b822be552decaea7dac2ff08c386f902641d4d2eb5"
     else
       url "https://github.com/ApexMarkdown/apex/releases/download/v#{version}/apex-#{version}-linux-aarch64.tar.gz"
-      sha256 "e5901adb7910a9a45ca44135eebce87ecc84064da7000e3c2e91dfc47041fabd"
+      sha256 "67195d27cabe6e14941cc1dd619ef3a456d489ccd0ee412ecee3a5ce4696cd3d"
     end
   end
+
 
 
 
