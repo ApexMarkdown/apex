@@ -2,6 +2,17 @@
 
 All notable changes to Apex will be documented in this file.
 
+## [1.1.60] - 2026-12-16
+
+### Changed
+
+- **C API** functions that take a cmark node or parser now take `struct apex_cmark_node` and `struct apex_cmark_parser`. Those types belong to Apex's private parser and cannot be mixed with another cmark-gfm.
+
+### Fixed
+
+- **iOS builds** succeed. Plugin install and external syntax highlighters are unavailable on iOS because `system()` is not provided there.
+- **Apps that already embed cmark-gfm** can build Apex in the same process without a conflicting `cmark_node` or duplicate cmark symbols.
+
 ## [1.1.59] - 2026-12-01
 
 ### Changed
@@ -3549,6 +3560,7 @@ Based on [cmark-gfm](https://github.com/github/cmark-gfm) by GitHub
 
 Developed for [Marked](https://marked2app.com) by Brett Terpstra
 
+[1.1.60]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.60
 [1.1.59]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.59
 [1.1.58]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.58
 [1.1.57]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.57
