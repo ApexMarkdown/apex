@@ -23,11 +23,11 @@
 
 #include "definition_list.h"
 #include "ial.h"
-#include "parser.h"
+#include "apex_cmark/parser.h"
 #include <ctype.h>
-#include "node.h"
-#include "html.h"
-#include "render.h"
+#include "apex_cmark/node.h"
+#include "apex_cmark/html.h"
+#include "apex_cmark/render.h"
 #include "../html_renderer.h"
 #include <string.h>
 #include <stdlib.h>

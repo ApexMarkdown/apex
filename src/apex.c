@@ -10,9 +10,9 @@
 #include <pthread.h>
 
 /* cmark-gfm headers */
-#include "cmark-gfm.h"
-#include "cmark-gfm-extension_api.h"
-#include "cmark-gfm-core-extensions.h"
+#include "apex_cmark/cmark-gfm.h"
+#include "apex_cmark/cmark-gfm-extension_api.h"
+#include "apex_cmark/cmark-gfm-core-extensions.h"
 
 /* Apex extensions */
 #include "extensions/metadata.h"

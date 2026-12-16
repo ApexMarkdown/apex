@@ -42,7 +42,7 @@ let package = Package(
                 "plaintext.c",  // Plaintext renderer (not needed)
                 "latex.c",  // LaTeX renderer (not needed)
             ],
-            publicHeadersPath: ".",
+            publicHeadersPath: "spm_public",
             cSettings: [
                 .headerSearchPath("."),
                 .headerSearchPath("../extensions"),
@@ -58,8 +58,9 @@ let package = Package(
             name: "CcmarkGFMExtensions",
             dependencies: ["CcmarkGFM", "CcmarkGFMSupport"],
             path: "vendor/cmark-gfm/extensions",
-            publicHeadersPath: ".",
+            publicHeadersPath: "spm_public",
             cSettings: [
+                .headerSearchPath("."),
                 .headerSearchPath("../src"),
                 .define("CMARK_GFM_EXTENSIONS_STATIC_DEFINE"),
             ]

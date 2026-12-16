@@ -9,7 +9,7 @@
 #define APEX_DEFINITION_LIST_H
 
 #include <stdbool.h>
-#include "cmark-gfm.h"
+#include "apex_cmark/cmark-gfm.h"
 
 #ifdef __cplusplus
 extern "C" {

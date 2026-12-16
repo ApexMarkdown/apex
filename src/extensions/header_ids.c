@@ -4,7 +4,7 @@
  */
 
 #include "header_ids.h"
-#include "cmark-gfm.h"
+#include "apex_cmark/cmark-gfm.h"
 #include "emoji.h"
 #include <string.h>
 #include <stdlib.h>

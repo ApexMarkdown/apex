@@ -12,8 +12,8 @@
 
 #include <stdbool.h>
 #include <stddef.h>
-#include "cmark-gfm.h"
-#include "cmark-gfm-extension_api.h"
+#include "apex_cmark/cmark-gfm.h"
+#include "apex_cmark/cmark-gfm-extension_api.h"
 #include "../../include/apex/apex.h"
 
 #ifdef __cplusplus

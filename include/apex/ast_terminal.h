@@ -8,8 +8,10 @@
 #ifndef APEX_AST_TERMINAL_H
 #define APEX_AST_TERMINAL_H
 
+#include <stddef.h>
 #include <stdbool.h>
-#include "cmark-gfm.h"
+
+struct apex_cmark_node;
 
 /* Forward declaration of options struct; full typedef lives in apex.h */
 struct apex_options;
@@ -28,7 +30,7 @@ extern "C" {
  * @return Newly allocated string with ANSI escape codes, or NULL on error.
  *         Must be freed with apex_free_string (or free()) by the caller.
  */
-char *apex_cmark_to_terminal(cmark_node *document,
+char *apex_cmark_to_terminal(struct apex_cmark_node *document,
                              const struct apex_options *options,
                              bool use_256);
 

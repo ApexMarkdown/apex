@@ -6,7 +6,7 @@
 #ifndef APEX_HEADER_IDS_H
 #define APEX_HEADER_IDS_H
 
-#include "cmark-gfm.h"
+#include "apex_cmark/cmark-gfm.h"
 #include <stdbool.h>
 
 /**

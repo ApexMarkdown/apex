@@ -10,9 +10,9 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
-#include "parser.h"
-#include "inlines.h"
-#include "html.h"
+#include "apex_cmark/parser.h"
+#include "apex_cmark/inlines.h"
+#include "apex_cmark/html.h"
 
 /* Node type for math */
 extern cmark_node_type APEX_NODE_MATH;
