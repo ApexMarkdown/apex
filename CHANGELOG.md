@@ -2,6 +2,12 @@
 
 All notable changes to Apex will be documented in this file.
 
+## [1.1.61] - 2026-12-16
+
+### Fixed
+
+- **Release builds** include the apex_cmark headers. The previous submodule pointer still had those headers at the old paths.
+
 ## [1.1.60] - 2026-12-16
 
 ### Changed
@@ -3560,6 +3566,7 @@ Based on [cmark-gfm](https://github.com/github/cmark-gfm) by GitHub
 
 Developed for [Marked](https://marked2app.com) by Brett Terpstra
 
+[1.1.61]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.61
 [1.1.60]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.60
 [1.1.59]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.59
 [1.1.58]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.58
