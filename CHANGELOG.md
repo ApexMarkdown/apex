@@ -2,6 +2,24 @@
 
 All notable changes to Apex will be documented in this file.
 
+## [1.1.62] - 2026-12-17
+
+### New
+
+- **Year letters** distinguish two works by the same author in the same year, as 1999a and 1999b.
+
+### Improved
+
+- **Numeric ranges** collapse when the style asks, so 1,2,3 becomes 1-3 while a gap stays 1,3.
+- **Author-date bibliographies** are listed alphabetically by author and year. Numeric lists stay in order of first appearance.
+- **Author names** follow the style's initials and et-al settings. A BibTeX date field supplies the year when year is absent.
+
+### Fixed
+
+- **CSL files** now change the citation and the reference list. A numeric style numbers cites in order of first appearance, superscripts them when the layout says so, and numbers the bibliography. A missing or unreadable file stays author-year.
+- **Citation clusters** like [@a; @b] render as one citation, including a prefix and locators, and no longer leave a stray bracket.
+- **CSL JSON** bibliographies load authors, years, titles, and journals.
+
 ## [1.1.61] - 2026-12-16
 
 ### Fixed
@@ -3566,6 +3584,7 @@ Based on [cmark-gfm](https://github.com/github/cmark-gfm) by GitHub
 
 Developed for [Marked](https://marked2app.com) by Brett Terpstra
 
+[1.1.62]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.62
 [1.1.61]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.61
 [1.1.60]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.60
 [1.1.59]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.59
