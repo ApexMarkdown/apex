@@ -1844,7 +1844,115 @@ void test_citations(void) {
     html = apex_markdown_to_html(pandoc_multiple, strlen(pandoc_multiple), &opts);
     assert_contains(html, "doe99", "Multiple citations include first key");
     assert_contains(html, "smith2000", "Multiple citations include second key");
+    assert_contains(html, "(Doe, John 1999; Smith, Jane 2000)",
+                    "Citation cluster is one parenthetical group");
+    assert_not_contains(html, "]", "Citation cluster does not leave a raw bracket");
+    assert_not_contains(html, "Smith, Jane (2000)",
+                        "Second cluster key is not an author-in-text cite");
+    assert_not_contains(html, "</a>;", "Citation cluster is not two separate links");
     apex_free_string(html);
+
+    const char *prefixed_cluster = "See [see @doe99, pp. 3; @smith2000, chap. 2].";
+    html = apex_markdown_to_html(prefixed_cluster, strlen(prefixed_cluster), &opts);
+    assert_contains(html, "(see Doe, John 1999, pp. 3; Smith, Jane 2000, chap. 2)",
+                    "Citation cluster keeps prefix, locators, and one set of brackets");
+    assert_not_contains(html, "]", "Prefixed citation cluster does not leave a raw bracket");
+    apex_free_string(html);
+
+    /* No CSL file keeps author-year */
+    const char *author_year = "See [@doe99].";
+    html = apex_markdown_to_html(author_year, strlen(author_year), &opts);
+    assert_contains(html, "(Doe, John 1999)", "No CSL file keeps author-year citations");
+    apex_free_string(html);
+
+    /* Unreadable CSL falls back to author-year and still converts */
+    {
+        apex_options broken = opts;
+        broken.csl_file = "fixtures/citations/missing.csl";
+        html = apex_markdown_to_html(author_year, strlen(author_year), &broken);
+        assert_contains(html, "(Doe, John 1999)",
+                        "Unreadable CSL file falls back to author-year");
+        assert_contains(html, "citation", "Unreadable CSL file still renders a citation");
+        apex_free_string(html);
+    }
+
+    /* Numeric CSL: superscript numbers, numbered bibliography */
+    {
+        apex_options numeric = opts;
+        numeric.csl_file = "fixtures/citations/numeric.csl";
+        numeric.suppress_bibliography = false;
+        const char *numeric_md =
+            "See [@doe99; @smith2000].\n\n<!-- REFERENCES -->";
+        html = apex_markdown_to_html(numeric_md, strlen(numeric_md), &numeric);
+        assert_contains(html, "<sup>1\xE2\x80\x93" "2</sup>",
+                        "Numeric CSL collapses a consecutive citation range");
+        assert_not_contains(html, "(Doe, John 1999)",
+                            "Numeric CSL does not render author-year in the text");
+        assert_contains(html, "1.", "Numeric CSL numbers the bibliography");
+        assert_contains(html, "Doe, John", "Numeric bibliography still includes the author");
+        apex_free_string(html);
+
+        const char *range_md =
+            "See [@doe99; @smith2000; @smith2004].\n\n"
+            "Again [@doe99].\n\n"
+            "Gap [@doe99; @smith2004].\n\n"
+            "<!-- REFERENCES -->";
+        html = apex_markdown_to_html(range_md, strlen(range_md), &numeric);
+        assert_contains(html, "<sup>1\xE2\x80\x93" "3</sup>",
+                        "Numeric CSL collapses three consecutive numbers");
+        assert_contains(html, "<sup>1,3</sup>",
+                        "Numeric CSL keeps a gap between citation numbers");
+        apex_free_string(html);
+    }
+
+    /* Author-date bibliography is alphabetical, not reverse citation order */
+    {
+        const char *sorted_md =
+            "See [@doe99].\n\nSee [@smith2000].\n\n<!-- REFERENCES -->";
+        html = apex_markdown_to_html(sorted_md, strlen(sorted_md), &opts);
+        const char *refs = html ? strstr(html, "id=\"refs\"") : NULL;
+        const char *doe = refs ? strstr(refs, "ref-doe99") : NULL;
+        const char *smith = refs ? strstr(refs, "ref-smith2000") : NULL;
+        test_result(doe && smith && doe < smith,
+                    "Author-date bibliography is alphabetical by author");
+        apex_free_string(html);
+    }
+
+    /* Same author and year are disambiguated, and et-al uses the style */
+    {
+        apex_options names = opts;
+        const char *name_bib = "fixtures/citations/names.bib";
+        const char *name_bibs[] = {name_bib, NULL};
+        names.bibliography_files = (char **)name_bibs;
+        const char *same_year = "See [@doe99; @doe99b].";
+        html = apex_markdown_to_html(same_year, strlen(same_year), &names);
+        assert_contains(html, "(Doe, John 1999a; Doe, John 1999b)",
+                        "Same author and year get disambiguation letters");
+        apex_free_string(html);
+
+        names.csl_file = "fixtures/citations/etal.csl";
+        const char *etal_md = "See [@zhou2024].\n\n<!-- REFERENCES -->";
+        html = apex_markdown_to_html(etal_md, strlen(etal_md), &names);
+        assert_contains(html, "(Zhou, W. et al. 2024)",
+                        "CSL et-al and initials format the citation");
+        assert_contains(html, "Zhou, W. et al. 2024",
+                        "CSL et-al and the date year format the bibliography");
+        apex_free_string(html);
+    }
+
+    /* CSL JSON bibliography */
+    {
+        apex_options json_opts = opts;
+        const char *json_bib = "fixtures/citations/refs.json";
+        const char *json_bibs[] = {json_bib, NULL};
+        json_opts.bibliography_files = (char **)json_bibs;
+        const char *json_md = "See [@doe99].\n\n<!-- REFERENCES -->";
+        html = apex_markdown_to_html(json_md, strlen(json_md), &json_opts);
+        assert_contains(html, "(Doe, John 1999)", "CSL JSON citation resolves author and year");
+        assert_contains(html, "Article Title", "CSL JSON bibliography includes the title");
+        assert_contains(html, "Journal Name", "CSL JSON bibliography includes the container");
+        apex_free_string(html);
+    }
 
     /* Test author-in-text citation */
     const char *pandoc_author = "@smith04 says blah.";
