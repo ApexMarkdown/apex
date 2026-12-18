@@ -2202,6 +2202,101 @@ void test_citations(void) {
         apex_free_string(html);
     }
 
+    /* Footnotes vs bibliography order when the bibliography is appended */
+    {
+        const char *note_and_cite =
+            "A cited claim [@doe99].[^note]\n\n[^note]: Footnote text.\n";
+        apex_options order = opts;
+        order.enable_footnotes = true;
+        order.footnotes_before_citations = true;
+        html = apex_markdown_to_html(note_and_cite, strlen(note_and_cite), &order);
+        const char *footnotes = html ? strstr(html, "<section class=\"footnotes\"") : NULL;
+        const char *refs = html ? strstr(html, "id=\"refs\"") : NULL;
+        test_result(footnotes && refs && footnotes < refs,
+                    "Default order keeps the footnotes section before the bibliography");
+        apex_free_string(html);
+
+        order.footnotes_before_citations = false;
+        html = apex_markdown_to_html(note_and_cite, strlen(note_and_cite), &order);
+        footnotes = html ? strstr(html, "<section class=\"footnotes\"") : NULL;
+        refs = html ? strstr(html, "id=\"refs\"") : NULL;
+        test_result(footnotes && refs && refs < footnotes,
+                    "footnotes_before_citations false puts the bibliography before footnotes");
+        apex_free_string(html);
+
+        const char *marked_refs =
+            "A cited claim [@doe99].[^note]\n\n"
+            "<!-- REFERENCES -->\n\n"
+            "After the marker.\n\n"
+            "[^note]: Footnote text.\n";
+        html = apex_markdown_to_html(marked_refs, strlen(marked_refs), &order);
+        refs = html ? strstr(html, "id=\"refs\"") : NULL;
+        const char *after_marker = html ? strstr(html, "After the marker.") : NULL;
+        footnotes = html ? strstr(html, "<section class=\"footnotes\"") : NULL;
+        test_result(refs && after_marker && footnotes &&
+                    refs < after_marker && after_marker < footnotes,
+                    "REFERENCES marker still places the bibliography at the marker");
+        apex_free_string(html);
+
+        order.page_break_before_footnotes = true;
+        order.footnotes_before_citations = true;
+        html = apex_markdown_to_html(note_and_cite, strlen(note_and_cite), &order);
+        const char *page_break = html ? strstr(html, "Page break created before footnotes") : NULL;
+        footnotes = html ? strstr(html, "<section class=\"footnotes\"") : NULL;
+        refs = html ? strstr(html, "id=\"refs\"") : NULL;
+        const char *break_div_end = page_break ? strstr(page_break, "</div>") : NULL;
+        bool break_before_notes = false;
+        if (break_div_end && footnotes) {
+            const char *p = break_div_end + strlen("</div>");
+            while (*p == ' ' || *p == '\n' || *p == '\r' || *p == '\t') p++;
+            break_before_notes = (p == footnotes);
+        }
+        test_result(break_before_notes && footnotes && refs && footnotes < refs,
+                    "Page break stays directly before footnotes when footnotes come first");
+        apex_free_string(html);
+
+        order.footnotes_before_citations = false;
+        html = apex_markdown_to_html(note_and_cite, strlen(note_and_cite), &order);
+        page_break = html ? strstr(html, "Page break created before footnotes") : NULL;
+        footnotes = html ? strstr(html, "<section class=\"footnotes\"") : NULL;
+        refs = html ? strstr(html, "id=\"refs\"") : NULL;
+        break_div_end = page_break ? strstr(page_break, "</div>") : NULL;
+        break_before_notes = false;
+        if (break_div_end && footnotes) {
+            const char *p = break_div_end + strlen("</div>");
+            while (*p == ' ' || *p == '\n' || *p == '\r' || *p == '\t') p++;
+            break_before_notes = (p == footnotes);
+        }
+        test_result(refs && break_before_notes && refs < footnotes,
+                    "Page break stays directly before footnotes when the bibliography comes first");
+        apex_free_string(html);
+
+        order.page_break_before_footnotes = false;
+        order.enable_indices = true;
+        order.enable_textindex_syntax = true;
+        const char *note_cite_index =
+            "A cited claim [@doe99].[^note] Term{^}\n\n[^note]: Footnote text.\n";
+        order.footnotes_before_citations = true;
+        html = apex_markdown_to_html(note_cite_index, strlen(note_cite_index), &order);
+        footnotes = html ? strstr(html, "<section class=\"footnotes\"") : NULL;
+        refs = html ? strstr(html, "id=\"refs\"") : NULL;
+        const char *index_section = html ? strstr(html, "id=\"index-section\"") : NULL;
+        test_result(footnotes && refs && index_section &&
+                    footnotes < refs && refs < index_section,
+                    "Default order ends with the index after footnotes and bibliography");
+        apex_free_string(html);
+
+        order.footnotes_before_citations = false;
+        html = apex_markdown_to_html(note_cite_index, strlen(note_cite_index), &order);
+        footnotes = html ? strstr(html, "<section class=\"footnotes\"") : NULL;
+        refs = html ? strstr(html, "id=\"refs\"") : NULL;
+        index_section = html ? strstr(html, "id=\"index-section\"") : NULL;
+        test_result(footnotes && refs && index_section &&
+                    refs < footnotes && footnotes < index_section,
+                    "Bibliography-first order still ends with the index");
+        apex_free_string(html);
+    }
+
     bool had_failures = suite_end(suite_failures);
     print_suite_title("Citation and Bibliography Tests", had_failures, false);
 }

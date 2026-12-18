@@ -193,6 +193,7 @@ Boolean keys accept any of the following values (case-insensitive):
 - `link-citations` - Link citations to bibliography entries
 - `show-tooltips` - Add tooltips to citations
 - `suppress-bibliography` - Suppress bibliography output
+- `footnotes-before-citations` - Keep the footnotes section before an automatically appended bibliography (default true). Set false to place the bibliography before the footnotes section
 - `suppress-index` - Suppress index output while still creating markers
 - `group-index-by-letter` - Group index entries alphabetically
 - `obfuscate-emails` - Hex-encode `mailto:` links and visible email addresses

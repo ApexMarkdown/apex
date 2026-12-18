@@ -3060,6 +3060,12 @@ void apex_apply_metadata_to_options(apex_metadata_item *metadata, apex_options *
             } else if (is_false_value(value)) {
                 options->suppress_bibliography = false;
             }
+        } else if (strcasecmp(key, "footnotes-before-citations") == 0 || strcasecmp(key, "footnotes_before_citations") == 0) {
+            if (is_true_value(value)) {
+                options->footnotes_before_citations = true;
+            } else if (is_false_value(value)) {
+                options->footnotes_before_citations = false;
+            }
         } else if (strcasecmp(key, "suppress-index") == 0 || strcasecmp(key, "suppress_index") == 0) {
             if (is_true_value(value)) {
                 options->suppress_index = true;

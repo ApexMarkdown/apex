@@ -3067,6 +3067,7 @@ apex_options apex_options_default(void) {
     opts.bibliography_files = NULL;
     opts.csl_file = NULL;
     opts.suppress_bibliography = false;
+    opts.footnotes_before_citations = true;
     opts.link_citations = false;
     opts.show_tooltips = false;
     opts.nocite = NULL;
@@ -6423,35 +6424,6 @@ char *apex_markdown_to_html(const char *markdown, size_t len, const apex_options
         PROFILE_END(footnote_hash_ids);
     }
 
-    /* Insert page break before footnotes section if requested */
-    if (options->page_break_before_footnotes && html) {
-        PROFILE_START(page_break_before_footnotes);
-        const char *marker = "<section class=\"footnotes\"";
-        char *pos = strstr(html, marker);
-        if (pos) {
-            const char *replacement =
-                "<div class=\"mkpagebreak manualbreak\" "
-                "title=\"Page break created before footnotes\" "
-                "data-description=\"PAGE (Footnotes)\" "
-                "style=\"page-break-after:always\">"
-                "<span style=\"display:none\">&nbsp;</span></div>";
-            size_t html_len = strlen(html);
-            size_t prefix_len = (size_t)(pos - html);
-            size_t repl_len = strlen(replacement);
-            size_t new_len = html_len + repl_len;
-            char *with_break = malloc(new_len + 1);
-            if (with_break) {
-                memcpy(with_break, html, prefix_len);
-                memcpy(with_break + prefix_len, replacement, repl_len);
-                memcpy(with_break + prefix_len + repl_len, pos, html_len - prefix_len);
-                with_break[new_len] = '\0';
-                free(html);
-                html = with_break;
-            }
-        }
-        PROFILE_END(page_break_before_footnotes);
-    }
-
     /* Extract metadata values needed for standalone HTML and post-processing BEFORE freeing metadata */
     /* We need to duplicate strings because metadata will be freed */
     char *css_metadata = NULL;
@@ -6745,6 +6717,37 @@ char *apex_markdown_to_html(const char *markdown, size_t len, const apex_options
                 html = with_bibliography;
             }
         }
+    }
+
+    /* Insert page break before footnotes after the bibliography is placed, so
+     * a reorder that puts the bibliography first still leaves the break
+     * immediately before the footnotes section. */
+    if (options->page_break_before_footnotes && html) {
+        PROFILE_START(page_break_before_footnotes);
+        const char *marker = "<section class=\"footnotes\"";
+        char *pos = strstr(html, marker);
+        if (pos) {
+            const char *replacement =
+                "<div class=\"mkpagebreak manualbreak\" "
+                "title=\"Page break created before footnotes\" "
+                "data-description=\"PAGE (Footnotes)\" "
+                "style=\"page-break-after:always\">"
+                "<span style=\"display:none\">&nbsp;</span></div>";
+            size_t html_len = strlen(html);
+            size_t prefix_len = (size_t)(pos - html);
+            size_t repl_len = strlen(replacement);
+            size_t new_len = html_len + repl_len;
+            char *with_break = malloc(new_len + 1);
+            if (with_break) {
+                memcpy(with_break, html, prefix_len);
+                memcpy(with_break + prefix_len, replacement, repl_len);
+                memcpy(with_break + prefix_len + repl_len, pos, html_len - prefix_len);
+                with_break[new_len] = '\0';
+                free(html);
+                html = with_break;
+            }
+        }
+        PROFILE_END(page_break_before_footnotes);
     }
 
     /* Render index markers and insert index */

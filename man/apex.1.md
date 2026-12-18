@@ -472,6 +472,13 @@ specified in document metadata.
 : Suppress bibliography output even when citations are
 present.
 
+**--footnotes-before-citations**, **--no-footnotes-before-citations**
+: Keep the footnotes section before an automatically
+appended bibliography (the default), or place the
+bibliography before the footnotes section. Explicit
+bibliography placement with `<!-- REFERENCES -->`,
+`{backmatter}`, or `<div id="refs">` is left unchanged.
+
 **--link-citations**
 : Link citations to their corresponding bibliography
 entries. Citations will include `href` attributes pointing
@@ -490,7 +497,9 @@ modes:
 
 Bibliography is inserted at the `<!-- REFERENCES -->` marker
 or appended to the end of the document if no marker is
-found.
+found. By default an appended bibliography follows the
+footnotes section. `--no-footnotes-before-citations` places
+that bibliography before the footnotes section instead.
 
 ## Indices
 
@@ -685,7 +694,7 @@ command-line invocations.
 directly.
 
 **Supported boolean options:**
-`indices`, `wikilinks`, `wikilink-sanitize`, `includes`, `relaxed-tables`, `per-cell-alignment`, `alpha-lists`, `mixed-lists`, `sup-sub`, `strikethrough`, `autolink`, `transforms`, `unsafe`, `tables`, `footnotes`, `smart`, `math`, `callouts`, `py-callouts`, `quarto-callouts`, `divs`, `spans`, `ids`, `header-anchors`, `embed-images`, `image-captions`, `link-citations`, `show-tooltips`, `suppress-bibliography`, `suppress-index`, `group-index-by-letter`, `obfuscate-emails`, `pretty`, `standalone`, `hardbreaks`, `plugins`, `emoji`, `emoji-autocorrect`, `code-line-numbers`, `highlight-language-only`, `markdown-in-html`
+`indices`, `wikilinks`, `wikilink-sanitize`, `includes`, `relaxed-tables`, `per-cell-alignment`, `alpha-lists`, `mixed-lists`, `sup-sub`, `strikethrough`, `autolink`, `transforms`, `unsafe`, `tables`, `footnotes`, `smart`, `math`, `callouts`, `py-callouts`, `quarto-callouts`, `divs`, `spans`, `ids`, `header-anchors`, `embed-images`, `image-captions`, `link-citations`, `show-tooltips`, `suppress-bibliography`, `footnotes-before-citations`, `suppress-index`, `group-index-by-letter`, `obfuscate-emails`, `pretty`, `standalone`, `hardbreaks`, `plugins`, `emoji`, `emoji-autocorrect`, `code-line-numbers`, `highlight-language-only`, `markdown-in-html`
 
 **Supported string options:**
 `bibliography`, `csl`, `title`, `style` (or `css`),

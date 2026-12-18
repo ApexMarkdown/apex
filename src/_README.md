@@ -113,6 +113,7 @@ See the [Citations and Bibliography](https://github.com/ApexMarkdown/apex/wiki/C
 - **Multiple citation syntaxes**: Pandoc (`[@key]`), MultiMarkdown (`[#key]`), and mmark (`[@RFC1234]`) styles
 - **Bibliography formats**: Support for BibTeX (`.bib`), CSL JSON (`.json`), and CSL YAML (`.yml`, `.yaml`) formats
 - **Automatic bibliography generation**: Bibliography automatically generated from cited entries
+- **Footnotes and bibliography order**: Footnotes stay before the bibliography by default; `footnotes-before-citations: false` puts the bibliography first when it is appended automatically
 - **Citation linking**: Option to link citations to bibliography entries
 - **Metadata support**: Bibliography can be specified in document metadata or via command-line flags
 - **Multiple bibliography files**: Support for loading and merging multiple bibliography files
@@ -306,6 +307,8 @@ See [Command Line Options](https://github.com/ApexMarkdown/apex/wiki/Command-Lin
 - `--csl FILE` - Citation style file (CSL format)
 
 `--link-citations` - Link citations to bibliography entries
+
+- `--footnotes-before-citations` / `--no-footnotes-before-citations` - Keep the footnotes section before the bibliography (default), or put the bibliography first when it is appended automatically
 
 - `--indices` - Enable index processing (mmark and TextIndex
 

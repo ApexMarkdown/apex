@@ -982,6 +982,21 @@ void test_metadata_control_options(void) {
     assert_option_bool(opts.suppress_bibliography, true, "suppress-bibliography: 1 sets suppress_bibliography");
 
     apex_free_metadata(metadata);
+    metadata = NULL;
+
+    opts = apex_options_default();
+    assert_option_bool(opts.footnotes_before_citations, true,
+                       "footnotes-before-citations defaults to true");
+    item = malloc(sizeof(apex_metadata_item));
+    item->key = strdup("footnotes-before-citations");
+    item->value = strdup("false");
+    item->next = NULL;
+    metadata = item;
+    apex_apply_metadata_to_options(metadata, &opts);
+    assert_option_bool(opts.footnotes_before_citations, false,
+                       "footnotes-before-citations: false sets footnotes_before_citations");
+
+    apex_free_metadata(metadata);
 
     /* Test public API for loading and applying metadata from a file */
 #ifdef TEST_FIXTURES_DIR

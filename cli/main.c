@@ -93,6 +93,7 @@ typedef struct apex_cli_option_mask {
     bool bibliography;
     bool csl_file;
     bool suppress_bibliography;
+    bool footnotes_before_citations;
     bool link_citations;
     bool show_tooltips;
     bool indices;
@@ -211,6 +212,7 @@ static void apex_cli_restore_argv_options(apex_options *opts,
         opts->enable_citations = snap->enable_citations;
     }
     if (m->suppress_bibliography) opts->suppress_bibliography = snap->suppress_bibliography;
+    if (m->footnotes_before_citations) opts->footnotes_before_citations = snap->footnotes_before_citations;
     if (m->link_citations) opts->link_citations = snap->link_citations;
     if (m->show_tooltips) opts->show_tooltips = snap->show_tooltips;
     if (m->indices) {
@@ -1040,6 +1042,7 @@ static void print_usage(const char *program_name) {
     fprintf(stderr, "  -m, --mode MODE        Processor mode: commonmark, gfm, mmd, kramdown, unified, quarto (default)\n");
     fprintf(stderr, "  -t, --to FORMAT        Output format: html (default), xhtml (alias for html + --xhtml), strict-xhtml (alias for html + --strict-xhtml), json (before filters), json-filtered/ast-json/ast (after filters), markdown/md, mmd, commonmark/cmark, kramdown, gfm, terminal/cli, terminal256, man, man-html, toc, rtf\n");
     fprintf(stderr, "  --no-bibliography       Suppress bibliography output\n");
+    fprintf(stderr, "  --[no-]footnotes-before-citations  Place footnotes before the bibliography (default) or after it\n");
     fprintf(stderr, "  --no-footnotes         Disable footnote support\n");
     fprintf(stderr, "  --no-ids                Disable automatic header ID generation\n");
     fprintf(stderr, "  --no-indices            Disable index processing\n");
@@ -2883,6 +2886,12 @@ int main(int argc, char *argv[]) {
         } else if (strcmp(argv[i], "--no-bibliography") == 0) {
             cli_opt_mask.suppress_bibliography = true;
             options.suppress_bibliography = true;
+        } else if (strcmp(argv[i], "--footnotes-before-citations") == 0) {
+            cli_opt_mask.footnotes_before_citations = true;
+            options.footnotes_before_citations = true;
+        } else if (strcmp(argv[i], "--no-footnotes-before-citations") == 0) {
+            cli_opt_mask.footnotes_before_citations = true;
+            options.footnotes_before_citations = false;
         } else if (strcmp(argv[i], "--link-citations") == 0) {
             cli_opt_mask.link_citations = true;
             options.link_citations = true;

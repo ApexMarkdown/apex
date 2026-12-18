@@ -243,6 +243,7 @@ typedef struct apex_options {
     char **bibliography_files;  /* NULL-terminated array of bibliography file paths */
     const char *csl_file;  /* CSL style file path */
     bool suppress_bibliography;  /* Suppress bibliography output */
+    bool footnotes_before_citations;  /* When bibliography is appended, keep footnotes before it (default true) */
     bool link_citations;  /* Link citations to bibliography entries */
     bool show_tooltips;  /* Show tooltips on citations */
     const char *nocite;  /* Comma-separated citation keys to include without citing, or "*" for all */

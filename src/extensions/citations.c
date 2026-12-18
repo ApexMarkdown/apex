@@ -1761,9 +1761,24 @@ char *apex_insert_bibliography(const char *html, apex_citation_registry *registr
                     memcpy(output + html_len, bibliography_html, bib_len + 1);
                 }
             } else {
-                /* Append to end of document */
-                memcpy(output, html, html_len);
-                memcpy(output + html_len, bibliography_html, bib_len + 1);
+                /* Automatic placement. By default the footnotes section is
+                 * already at the end, so appending keeps footnotes first.
+                 * When footnotes_before_citations is false, insert the
+                 * bibliography immediately before that section. */
+                const char *footnotes = NULL;
+                if (!options->footnotes_before_citations) {
+                    footnotes = strstr(html, "<section class=\"footnotes\"");
+                }
+                if (footnotes) {
+                    size_t before_len = (size_t)(footnotes - html);
+                    size_t after_len = strlen(footnotes);
+                    memcpy(output, html, before_len);
+                    memcpy(output + before_len, bibliography_html, bib_len);
+                    memcpy(output + before_len + bib_len, footnotes, after_len + 1);
+                } else {
+                    memcpy(output, html, html_len);
+                    memcpy(output + html_len, bibliography_html, bib_len + 1);
+                }
             }
         }
     }
