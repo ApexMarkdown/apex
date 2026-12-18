@@ -2,6 +2,14 @@
 
 All notable changes to Apex will be documented in this file.
 
+## [1.1.63] - 2026-12-18
+
+### Fixed
+
+- **Node builds** compile the bundled cmark program. It can find the extension headers again.
+- **Author citations** such as `@key.` no longer consume the blank line after them, so the following heading or paragraph stays a separate block.
+- A trailing **period** after an author citation stays in the sentence and is not stored as part of the key.
+
 ## [1.1.62] - 2026-12-17
 
 ### New
@@ -3584,6 +3592,7 @@ Based on [cmark-gfm](https://github.com/github/cmark-gfm) by GitHub
 
 Developed for [Marked](https://marked2app.com) by Brett Terpstra
 
+[1.1.63]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.63
 [1.1.62]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.62
 [1.1.61]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.61
 [1.1.60]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.60
