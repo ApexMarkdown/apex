@@ -1994,6 +1994,42 @@ void test_citations(void) {
     assert_contains(html, "smith.2000", "Dotted citation key kept whole");
     apex_free_string(html);
 
+    /* An author citation must not swallow the blank line or the next block. */
+    const char *cite_then_heading =
+        "An author named in the sentence is @doe99.\n\n## Background\n";
+    html = apex_markdown_to_html(cite_then_heading, strlen(cite_then_heading), &opts);
+    assert_contains(html, "<h2", "Heading after an author citation stays a heading");
+    assert_contains(html, "Background", "Heading text after an author citation is preserved");
+    assert_not_contains(html, "## Background", "Heading markup after an author citation is not left as text");
+    assert_not_contains(html, "doe99.", "Trailing period is not part of the author citation key");
+    assert_contains(html, "</span>.", "Sentence period after an author citation stays in the paragraph");
+    apex_free_string(html);
+
+    const char *cite_then_para =
+        "The broader review is @smith2000.\n\nEvery key is cited above.\n";
+    html = apex_markdown_to_html(cite_then_para, strlen(cite_then_para), &opts);
+    assert_contains(html, "<p>Every key is cited above.</p>",
+                    "Paragraph after an author citation stays its own paragraph");
+    assert_not_contains(html, "</span>Every",
+                        "Author citation does not glue the next paragraph onto the citation");
+    apex_free_string(html);
+
+    const char *bracket_then_heading = "A bracket citation is [@doe99].\n\n## Background\n";
+    html = apex_markdown_to_html(bracket_then_heading, strlen(bracket_then_heading), &opts);
+    assert_contains(html, "<h2", "Heading after a bracket citation stays a heading");
+    apex_free_string(html);
+
+    const char *cite_locator_same_line = "According to @smith04 [p. 4], ok.";
+    html = apex_markdown_to_html(cite_locator_same_line, strlen(cite_locator_same_line), &opts);
+    assert_contains(html, "data-cites=\"smith04\"", "Same-line author locator still cites the key");
+    assert_not_contains(html, "p. 4", "Same-line author locator is still consumed");
+    apex_free_string(html);
+
+    const char *cite_bracket_next_line = "See @doe99\n[not a locator]\n";
+    html = apex_markdown_to_html(cite_bracket_next_line, strlen(cite_bracket_next_line), &opts);
+    assert_contains(html, "[not a locator]", "Bracket on the next line is not consumed as a locator");
+    apex_free_string(html);
+
     /* iA Writer Annotations dumps use `@Name: 1,2 3,4` — trailing colon is not
      * part of a cite key, and the range dump must stay in the paragraph. */
     const char *ia_ann_prose =

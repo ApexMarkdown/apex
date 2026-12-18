@@ -161,19 +161,36 @@ static int parse_pandoc_citation(const char *text, int pos, int len,
                     key_len--;
                 }
             }
+            /* Pandoc keys may contain internal periods (smith.2020) and may
+             * not end with punctuation. A trailing period is sentence
+             * punctuation: drop it from the key and leave it in the document.
+             * Do this before the locator scan so `@key. [p. 4]` looks up `key`. */
+            key_strlen = strlen(key);
+            while (key_strlen > 0 && key[key_strlen - 1] == '.') {
+                key[key_strlen - 1] = '\0';
+                key_len--;
+                key_strlen--;
+            }
             if (options && options->enable_quarto_xrefs && apex_citation_key_is_quarto_xref(key)) {
                 free(key);
                 return 0;
             }
-            /* Check if there's a locator after: @key [p. 33] */
+            /* Locator stays on the same line: @key [p. 33]. A newline ends the
+             * citation so the next block is not consumed. */
             const char *after_key = p + key_len;
-            while (after_key < text + len && isspace(*after_key)) after_key++;
-            if (after_key < text + len && *after_key == '[') {
-                /* Extract locator from [p. 33] */
-                const char *loc_start = after_key + 1;
-                const char *loc_end = strchr(loc_start, ']');
-                if (loc_end) {
-                    size_t loc_len = loc_end - loc_start;
+            const char *locator_scan = after_key;
+            while (locator_scan < text + len &&
+                   (*locator_scan == ' ' || *locator_scan == '\t')) {
+                locator_scan++;
+            }
+            if (locator_scan < text + len && *locator_scan == '[') {
+                const char *loc_start = locator_scan + 1;
+                const char *loc_end = loc_start;
+                while (loc_end < text + len && *loc_end != ']' && *loc_end != '\n') {
+                    loc_end++;
+                }
+                if (loc_end < text + len && *loc_end == ']') {
+                    size_t loc_len = (size_t)(loc_end - loc_start);
                     locator = malloc(loc_len + 1);
                     if (locator) {
                         memcpy(locator, loc_start, loc_len);
