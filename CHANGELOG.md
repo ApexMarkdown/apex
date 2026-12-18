@@ -2,6 +2,12 @@
 
 All notable changes to Apex will be documented in this file.
 
+## [1.1.64] - 2026-12-18
+
+### New
+
+- **Footnotes before citations** keeps the footnotes section before an automatically appended bibliography by default. `--no-footnotes-before-citations` or `footnotes-before-citations: false` places the bibliography first and the footnotes after it.
+
 ## [1.1.63] - 2026-12-18
 
 ### Fixed
@@ -3592,6 +3598,7 @@ Based on [cmark-gfm](https://github.com/github/cmark-gfm) by GitHub
 
 Developed for [Marked](https://marked2app.com) by Brett Terpstra
 
+[1.1.64]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.64
 [1.1.63]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.63
 [1.1.62]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.62
 [1.1.61]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.61

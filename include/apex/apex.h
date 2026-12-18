@@ -24,8 +24,8 @@ struct apex_cmark_parser;
 
 #define APEX_VERSION_MAJOR 1
 #define APEX_VERSION_MINOR 1
-#define APEX_VERSION_PATCH 63
-#define APEX_VERSION_STRING "1.1.63"
+#define APEX_VERSION_PATCH 64
+#define APEX_VERSION_STRING "1.1.64"
 
 /**
  * Processor compatibility modes
