@@ -386,7 +386,7 @@ Options:
   --title TITLE          Document title (requires --standalone, default: "Document")
   --[no-]transforms      Enable or disable metadata variable transforms [%key:transform]
   --[no-]unsafe          Allow or disallow raw HTML in output
-  --widont               Prevent short widows in headings by inserting non-breaking spaces between trailing words
+  --widont               Prevent short widows in headings by joining a last word of 5 characters or fewer
   --code-is-poetry       Treat unlanguaged code blocks as poetry (adds 'poetry' class, implies --highlight-language-only)
   --[no-]markdown-in-html  Enable or disable markdown processing inside HTML blocks with markdown attributes
   --random-footnote-ids  Use hash-based footnote IDs to avoid collisions when combining documents

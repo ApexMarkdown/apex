@@ -255,9 +255,9 @@ document. Enabled by default in unified mode.
 :   Treat newlines as hard breaks.
 
 **--widont**
-:   Prevent short widows in headings by inserting non-breaking spaces
-    (`&nbsp;`) between trailing words when their combined length is 10
-    characters or less. Applies to h1-h6 headings.
+:   Prevent short widows in headings by inserting a non-breaking space
+    (`&nbsp;`) before the last word when that word is 5 characters or
+    fewer. Longer last words stay breakable. Applies to h1-h6 headings.
 
 **--code-is-poetry**
 :   Treat code blocks without a language as poetry by adding the `poetry`

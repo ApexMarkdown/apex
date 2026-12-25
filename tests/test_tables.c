@@ -481,6 +481,27 @@ void test_advanced_tables(void) {
     assert_contains(html, "class=\"before-class\"", "Table IAL class with caption before");
     apex_free_string(html);
 
+    /* Transcript lines start with [timestamps], and YAML front matter leaves
+     * leading blank lines. Those lines are not table captions, so the blank
+     * lines between speaker turns must survive. */
+    const char *timestamp_transcript =
+        "---\n"
+        "kind: session\n"
+        "---\n"
+        "\n"
+        "[00:00:00 - 00:00:06] <Speaker 1> First turn.\n"
+        "\n"
+        "[00:00:09 - 00:00:25] <Speaker 1> Second turn.\n"
+        "\n"
+        "[00:00:26 - 00:00:38] <Speaker 1> Third turn.\n";
+    html = apex_markdown_to_html(timestamp_transcript, strlen(timestamp_transcript), &opts);
+    assert_contains(html, "<p>[00:00:00 - 00:00:06]", "First timestamp paragraph is preserved");
+    assert_contains(html, "<p>[00:00:09 - 00:00:25]", "Second timestamp paragraph is preserved");
+    assert_contains(html, "<p>[00:00:26 - 00:00:38]", "Third timestamp paragraph is preserved");
+    assert_not_contains(html, "First turn.\n[00:00:09",
+                        "Timestamp lines are not collapsed into one paragraph");
+    apex_free_string(html);
+
     bool had_failures = suite_end(suite_failures);
     print_suite_title("Advanced Tables Tests", had_failures, false);
 }

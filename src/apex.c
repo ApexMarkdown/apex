@@ -1392,6 +1392,46 @@ static char *apex_protect_liquid_tags(const char *text,
  * NOTE: This is a text-level transform that runs before any table parsing
  * or advanced table processing. It intentionally skips fenced code blocks.
  */
+static bool apex_line_is_bracket_caption(const char *p, const char *line_end) {
+    if (!p || p >= line_end || *p != '[') {
+        return false;
+    }
+
+    const char *close = p + 1;
+    while (close < line_end && *close != ']') {
+        close++;
+    }
+    if (close >= line_end) {
+        return false;
+    }
+
+    const char *after = close + 1;
+    while (after < line_end && (*after == ' ' || *after == '\t')) {
+        after++;
+    }
+    if (after >= line_end) {
+        return true;
+    }
+
+    /* Optional IAL after the closing bracket: [Caption]{#id .class} */
+    if (*after == '{') {
+        const char *brace_end = after + 1;
+        while (brace_end < line_end && *brace_end != '}') {
+            brace_end++;
+        }
+        if (brace_end >= line_end) {
+            return false;
+        }
+        after = brace_end + 1;
+        while (after < line_end && (*after == ' ' || *after == '\t')) {
+            after++;
+        }
+        return after >= line_end;
+    }
+
+    return false;
+}
+
 static char *apex_preprocess_table_captions(const char *text) {
     if (!text) return NULL;
 
@@ -1474,7 +1514,7 @@ static char *apex_preprocess_table_captions(const char *text) {
 
             if (p >= line_end) {
                 is_blank_line = true;
-            } else if (*p == '[') {
+            } else if (apex_line_is_bracket_caption(p, line_end)) {
                 is_bracket_caption_line = true;
             } else if ((size_t)(line_end - p) >= 6 &&
                        (strncmp(p, "Table:", 6) == 0 || strncmp(p, "table:", 6) == 0)) {
@@ -1731,8 +1771,9 @@ static char *apex_preprocess_table_captions(const char *text) {
             prev_line_was_blank = true;
             /* Mark that we have a buffered blank line */
             buffered_blank_line = true;
-            /* Keep in_table_section true */
-            in_table_section = true;
+            /* Do not enter a table section just because blank lines chained.
+             * YAML front matter leaves leading blank lines, and transcript
+             * lines that start with '[' are not captions. */
             /* Advance to next line, handling CRLF, CR, or LF */
             if (has_newline) {
                 read = line_end + 1;
@@ -4203,8 +4244,28 @@ static char *apex_replace_hr_with_pagebreak(const char *html) {
 }
 
 /**
- * Apply widont to headings: replace spaces with &nbsp; between trailing words
- * when their combined length (including spaces) is <= 10 characters.
+ * Count Unicode characters in a UTF-8 span. Invalid bytes count as one character.
+ */
+static size_t apex_utf8_char_count(const char *text, size_t nbytes) {
+    size_t chars = 0;
+    size_t i = 0;
+    while (i < nbytes) {
+        unsigned char c = (unsigned char)text[i];
+        size_t step = 1;
+        if ((c & 0xE0) == 0xC0) step = 2;
+        else if ((c & 0xF0) == 0xE0) step = 3;
+        else if ((c & 0xF8) == 0xF0) step = 4;
+        if (i + step > nbytes) step = 1;
+        i += step;
+        chars++;
+    }
+    return chars;
+}
+
+/**
+ * Apply widont to headings: if the last word is 5 characters or fewer,
+ * replace the space before it with &nbsp;. Longer last words stay breakable
+ * so a two-word heading can wrap instead of overflowing the line.
  * Returns a newly allocated string, or NULL on error.
  */
 static char *apex_apply_widont_to_headings(const char *html) {
@@ -4319,68 +4380,60 @@ static char *apex_apply_widont_to_headings(const char *html) {
                 size_t plain_len = (size_t)(pt_write - plain_text);
 
                 if (plain_len > 0) {
-                    /* Work backwards to find trailing words that need widont.
-                     * We want to include words until the combined length > 10,
-                     * so that the trailing portion won't be a short widow (<= 10 chars).
-                     */
+                    /* Bind only the last word, and only when it is short.
+                     * A last word longer than 5 characters can wrap on its own. */
                     size_t word_end = plain_len;
-                    size_t word_start = plain_len;
-                    size_t combined_len = 0;
-                    size_t first_word_start = plain_len;
-
-                    /* Find words from the end */
-                    for (size_t i = plain_len; i > 0; i--) {
-                        char c = plain_text[i - 1];
+                    while (word_end > 0) {
+                        char c = plain_text[word_end - 1];
                         if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
-                            if (word_start < plain_len) {
-                                /* Found a word */
-                                size_t word_len = word_end - word_start;
-                                if (combined_len == 0) {
-                                    /* First word from the end */
-                                    first_word_start = word_start;
-                                    combined_len = word_len;
-                                } else {
-                                    /* Add this word to the trailing group */
-                                    size_t new_combined = combined_len + 1 + word_len;  /* +1 for space */
-                                    combined_len = new_combined;
-                                    first_word_start = word_start;
-                                    /* If we've exceeded 10 chars, we're done - we have enough to prevent a short widow */
-                                    if (new_combined > 10) {
-                                        break;  /* Stop here */
-                                    }
-                                }
-                                word_end = i - 1;
-                                word_start = i - 1;
-                            } else {
-                                word_end = i - 1;
-                                word_start = i - 1;
-                            }
+                            word_end--;
                         } else {
-                            if (word_start == plain_len) {
-                                word_end = i;
-                            }
-                            word_start = i - 1;
+                            break;
                         }
                     }
-
-                    /* Handle the first word if we haven't processed it yet */
-                    if (word_start < plain_len && combined_len == 0) {
-                        size_t word_len = word_end - word_start;
-                        first_word_start = word_start;
-                        combined_len = word_len;
-                    } else if (word_start < plain_len && combined_len > 0 && combined_len <= 10) {
-                        /* If we haven't exceeded 10 yet, try to add the first word */
-                        size_t word_len = word_end - word_start;
-                        size_t new_combined = combined_len + 1 + word_len;
-                        combined_len = new_combined;
-                        first_word_start = word_start;
+                    size_t first_word_start = word_end;
+                    while (first_word_start > 0) {
+                        char c = plain_text[first_word_start - 1];
+                        if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+                            break;
+                        }
+                        first_word_start--;
+                    }
+                    size_t combined_len = 0;
+                    if (first_word_start > 0 && first_word_start < word_end) {
+                        size_t last_chars = apex_utf8_char_count(
+                            plain_text + first_word_start,
+                            word_end - first_word_start
+                        );
+                        size_t prev_end = first_word_start;
+                        while (prev_end > 0) {
+                            char c = plain_text[prev_end - 1];
+                            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+                                prev_end--;
+                            } else {
+                                break;
+                            }
+                        }
+                        size_t prev_start = prev_end;
+                        while (prev_start > 0) {
+                            char c = plain_text[prev_start - 1];
+                            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+                                break;
+                            }
+                            prev_start--;
+                        }
+                        if (last_chars > 0 && last_chars <= 5 && prev_start < prev_end) {
+                            /* Start at the previous word so the space before the last word is included. */
+                            first_word_start = prev_start;
+                            combined_len = last_chars;
+                        } else {
+                            first_word_start = plain_len;
+                        }
+                    } else {
+                        first_word_start = plain_len;
                     }
 
-                    /* If we found words to combine (combined_len > 0 and first_word_start < plain_len)
-                     * Apply widont if:
-                     * 1. The trailing portion is <= 10 chars (needs protection from short widow)
-                     * 2. OR we've included enough words to exceed 10 (the algorithm includes the word
-                     *    that pushes us over 10, so combined_len > 10 means we have a protected trailing portion) */
+                    /* Apply widont only when a preceding word exists and the last word is short. */
                     if (combined_len > 0 && first_word_start < plain_len) {
                         /* Map plain text position back to HTML position */
                         /* We need to find where first_word_start corresponds in the HTML */

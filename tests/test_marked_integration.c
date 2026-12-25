@@ -18,20 +18,25 @@ void test_marked_integration_features(void) {
     /* Test widont feature */
     opts.enable_widont = true;
     html = apex_markdown_to_html("# woe is me", 12, &opts);
-    assert_contains(html, "woe&nbsp;is&nbsp;me", "Widont applies to short trailing words");
+    assert_contains(html, "woe is&nbsp;me", "Widont joins only the last word when it is short");
+    assert_not_contains(html, "woe&nbsp;is", "Widont does not glue earlier short words once the last word is bound");
     apex_free_string(html);
 
     html = apex_markdown_to_html("# hello world", 13, &opts);
-    assert_contains(html, "hello&nbsp;world", "Widont applies to 10-character trailing words");
+    assert_contains(html, "hello&nbsp;world", "Widont applies when the last word is 5 characters");
     apex_free_string(html);
 
     html = apex_markdown_to_html("# introduction to the topic", 28, &opts);
-    /* Should apply widont to trailing \"to the topic\" (12 chars) to prevent short widow */
-    if (strstr(html, "introduction to&nbsp;the&nbsp;topic") != NULL) {
-        test_result(true, "Widont applies to trailing words in long headings, including enough to exceed 10 chars");
-    } else {
-        test_result(false, "Widont did not apply to trailing words in long heading");
-    }
+    assert_contains(html, "introduction to the&nbsp;topic", "Widont applies to a short last word in a long heading");
+    assert_not_contains(html, "to&nbsp;the", "Widont leaves the words before a short last word breakable");
+    apex_free_string(html);
+
+    html = apex_markdown_to_html("# Prozessor wählen", 19, &opts);
+    assert_not_contains(html, "&nbsp;", "Widont skips a last word longer than 5 characters");
+    apex_free_string(html);
+
+    html = apex_markdown_to_html("# Choosing a Processor", 23, &opts);
+    assert_not_contains(html, "&nbsp;", "Widont skips a long last word even when the previous word is short");
     apex_free_string(html);
 
     /* Test code-is-poetry feature */

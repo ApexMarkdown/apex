@@ -1085,7 +1085,7 @@ static void print_usage(const char *program_name) {
     fprintf(stderr, "  --toc-min-max MIN,MAX  TOC heading depth (default 1,3) for -t toc and bare HTML TOC markers; marker ranges still override\n");
     fprintf(stderr, "  --[no-]transforms      Enable or disable metadata variable transforms [%%key:transform]\n");
     fprintf(stderr, "  --[no-]unsafe          Allow or disallow raw HTML in output\n");
-    fprintf(stderr, "  --widont               Prevent short widows in headings by inserting non-breaking spaces between trailing words\n");
+    fprintf(stderr, "  --widont               Prevent short widows in headings by joining a last word of 5 characters or fewer\n");
     fprintf(stderr, "  --code-is-poetry       Treat unlanguaged code blocks as poetry (adds 'poetry' class, implies --highlight-language-only)\n");
     fprintf(stderr, "  --[no-]markdown-in-html  Enable or disable markdown processing inside HTML blocks with markdown attributes\n");
     fprintf(stderr, "  --random-footnote-ids  Use hash-based footnote IDs to avoid collisions when combining documents\n");
