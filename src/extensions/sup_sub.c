@@ -124,6 +124,16 @@ static bool copy_span(char **write, size_t *remaining, const char **read, const 
     return true;
 }
 
+/** True if the character at p is preceded by an odd number of backslashes. */
+static bool is_backslash_escaped(const char *start, const char *p) {
+    size_t backslashes = 0;
+    while (p > start && p[-1] == '\\') {
+        backslashes++;
+        p--;
+    }
+    return (backslashes & 1) != 0;
+}
+
 /** True if we're at the start of a line that is an indented code block (4+ spaces or tab)
  * and not a list line. List lines (nested or continuation) should still get sup/sub. */
 static bool line_is_indented_code_block(const char *read) {
@@ -360,11 +370,9 @@ char *apex_process_sup_sub(const char *text) {
         /* Check for subscript: ~word (only first word, stops at space, ~, or end) */
         /* First, check for critic markup patterns that use ~ */
         if (*read == '~') {
-            /* If this ~ is part of a double-tilde sequence (~~), leave it alone
-             * so the strikethrough extension can handle it.
-             * Also skip if the previous character was ~ (already part of ~~).
-             */
-            if ((read > text && read[-1] == '~') || read[1] == '~') {
+            /* Leave escaped tildes for cmark and double tildes for strikethrough. */
+            if (is_backslash_escaped(text, read) || read[1] == '~' ||
+                (read > text && read[-1] == '~' && !is_backslash_escaped(text, read - 1))) {
                 if (remaining > 0) {
                     *write++ = *read++;
                     remaining--;
@@ -421,7 +429,8 @@ char *apex_process_sup_sub(const char *text) {
             /* First, check if the next character is a sentence terminator - if so, it's definitely subscript */
             bool is_likely_subscript = false;
             const char *check = content_start;
-            while (*check && *check != ' ' && *check != '\t' && *check != '\n' && *check != '~') {
+            while (*check && *check != ' ' && *check != '\t' && *check != '\n' &&
+                   !(*check == '~' && !is_backslash_escaped(text, check))) {
                 if (*check == '.' || *check == ',' || *check == ';' || *check == ':' || *check == '!' || *check == '?') {
                     is_likely_subscript = true;
                     break;
@@ -434,7 +443,7 @@ char *apex_process_sup_sub(const char *text) {
                 /* Underline requires tildes at word boundaries, subscript requires tildes within a word */
                 const char *scan = content_start;
                 while (*scan && *scan != '\n') {
-                    if (*scan == '~') {
+                    if (*scan == '~' && !is_backslash_escaped(text, scan)) {
                         /* Found a potential closing ~ */
                         /* First check: if this is part of a double-tilde (~~), skip it - strikethrough handles this */
                         if (scan[1] == '~') {
@@ -494,7 +503,8 @@ char *apex_process_sup_sub(const char *text) {
             } else {
                 /* Subscript: find end of word (stops at space, punctuation, newline, or ~) */
                 /* Don't include sentence terminators in the subscript */
-                while (*content_end && *content_end != ' ' && *content_end != '\t' && *content_end != '\n' && *content_end != '~') {
+                while (*content_end && *content_end != ' ' && *content_end != '\t' && *content_end != '\n' &&
+                       !(*content_end == '~' && !is_backslash_escaped(text, content_end))) {
                     /* Stop at sentence terminators: . , ; : ! ? */
                     if (*content_end == '.' || *content_end == ',' || *content_end == ';' ||
                         *content_end == ':' || *content_end == '!' || *content_end == '?') {

@@ -3849,6 +3849,107 @@ void test_sup_sub(void) {
     assert_not_contains(html, "<sub>subscript</sub>", "No subscript tag in real indented code block");
     apex_free_string(html);
 
+    /* ===== ESCAPED TILDE TESTS (Issue #35, Unified mode) ===== */
+
+    /* Single escaped tilde before closing quote must stay literal (no <sub> or escaped HTML) */
+    const char *esc_quote = "\"Hello\\~\"";
+    html = apex_markdown_to_html(esc_quote, strlen(esc_quote), &unified_opts);
+    assert_contains(html, "\xe2\x80\x9cHello~\xe2\x80\x9d", "Escaped tilde before quote renders literally");
+    assert_not_contains(html, "<sub>", "Escaped tilde before quote emits no <sub>");
+    assert_not_contains(html, "</sub>", "Escaped tilde before quote emits no </sub>");
+    assert_not_contains(html, "&lt;sub&gt;", "Escaped tilde before quote emits no escaped <sub>");
+    apex_free_string(html);
+
+    /* Pair of escaped tildes across sentence must stay literal (no <u> or escaped HTML) */
+    const char *esc_pair = "\"Hello world\\~\" said the cat. \"What is happening\\~\"";
+    html = apex_markdown_to_html(esc_pair, strlen(esc_pair), &unified_opts);
+    assert_contains(html, "\xe2\x80\x9cHello world~\xe2\x80\x9d said the cat. \xe2\x80\x9cWhat is happening~\xe2\x80\x9d",
+                    "Escaped tilde pair renders literally with smart quotes");
+    assert_not_contains(html, "<u>", "Escaped tilde pair emits no <u>");
+    assert_not_contains(html, "&lt;u&gt;", "Escaped tilde pair emits no escaped <u>");
+    assert_not_contains(html, "&lt;/u&gt;", "Escaped tilde pair emits no escaped </u>");
+    apex_free_string(html);
+
+    /* Odd vs even backslash counts */
+    const char *esc_1 = "a\\~b";
+    html = apex_markdown_to_html(esc_1, strlen(esc_1), &unified_opts);
+    assert_contains(html, "<p>a~b</p>", "Odd escape (1 backslash) keeps tilde literal");
+    apex_free_string(html);
+
+    const char *esc_2 = "a\\\\~b";
+    html = apex_markdown_to_html(esc_2, strlen(esc_2), &unified_opts);
+    assert_contains(html, "<p>a\\<sub>b</sub></p>", "Even escape (2 backslashes) keeps subscript active");
+    apex_free_string(html);
+
+    const char *esc_3 = "a\\\\\\~b";
+    html = apex_markdown_to_html(esc_3, strlen(esc_3), &unified_opts);
+    assert_contains(html, "<p>a\\~b</p>", "Odd escape (3 backslashes) keeps literal backslash and tilde");
+    apex_free_string(html);
+
+    const char *esc_4 = "a\\\\\\\\~b";
+    html = apex_markdown_to_html(esc_4, strlen(esc_4), &unified_opts);
+    assert_contains(html, "<p>a\\\\<sub>b</sub></p>", "Even escape (4 backslashes) keeps subscript active");
+    apex_free_string(html);
+
+    /* Escaped tildes in word, leading position, and inside open tilde spans */
+    const char *esc_h2o = "H\\~2\\~O";
+    html = apex_markdown_to_html(esc_h2o, strlen(esc_h2o), &unified_opts);
+    assert_contains(html, "<p>H~2~O</p>", "Both tildes escaped in H\\~2\\~O stay literal");
+    apex_free_string(html);
+
+    const char *esc_close_sub = "H~2\\~O";
+    html = apex_markdown_to_html(esc_close_sub, strlen(esc_close_sub), &unified_opts);
+    assert_contains(html, "<p>H<sub>2~O</sub></p>", "Escaped tilde does not close subscript");
+    apex_free_string(html);
+
+    const char *esc_inner_u = "~a\\~b~";
+    html = apex_markdown_to_html(esc_inner_u, strlen(esc_inner_u), &unified_opts);
+    assert_contains(html, "<p><u>a~b</u></p>", "Escaped tilde does not close underline");
+    apex_free_string(html);
+
+    const char *esc_term = "H~2\\~3.O";
+    html = apex_markdown_to_html(esc_term, strlen(esc_term), &unified_opts);
+    assert_contains(html, "<p>H<sub>2~3</sub>.O</p>", "Sentence terminator scan skips escaped tilde");
+    apex_free_string(html);
+
+    const char *esc_word = "foo \\~bar baz";
+    html = apex_markdown_to_html(esc_word, strlen(esc_word), &unified_opts);
+    assert_contains(html, "<p>foo ~bar baz</p>", "Single escaped tilde before word stays literal");
+    apex_free_string(html);
+
+    const char *esc_adjacent = "\\~~word";
+    html = apex_markdown_to_html(esc_adjacent, strlen(esc_adjacent), &unified_opts);
+    assert_contains(html, "<p>~<sub>word</sub></p>", "An escaped tilde can precede a subscript");
+    apex_free_string(html);
+
+    const char *esc_even_lead = "\\\\~foo";
+    html = apex_markdown_to_html(esc_even_lead, strlen(esc_even_lead), &unified_opts);
+    assert_contains(html, "<p>\\<sub>foo</sub></p>", "Even leading backslashes keep subscript");
+    apex_free_string(html);
+
+    const char *esc_odd_lead = "\\\\\\~foo";
+    html = apex_markdown_to_html(esc_odd_lead, strlen(esc_odd_lead), &unified_opts);
+    assert_contains(html, "<p>\\~foo</p>", "Odd leading backslashes keep tilde literal");
+    apex_free_string(html);
+
+    /* Code spans preserved verbatim alongside unescaped subscript and escaped tildes */
+    const char *esc_code = "`\\~` and `\\\\~a` and `~a~` and H~2~O and H~2~O\\~bar and \\~x\\~";
+    html = apex_markdown_to_html(esc_code, strlen(esc_code), &unified_opts);
+    assert_contains(html, "<code>\\~</code>", "Backslash-tilde preserved in code span");
+    assert_contains(html, "<code>\\\\~a</code>", "Double-backslash-tilde preserved in code span");
+    assert_contains(html, "<code>~a~</code>", "Raw tildes preserved in code span");
+    assert_contains(html, "H<sub>2</sub>O and H<sub>2</sub>O~bar and ~x~", "Subscript and escaped tildes coexist after code spans");
+    assert_not_contains(html, "&lt;u&gt;", "No escaped <u> after code spans");
+    apex_free_string(html);
+
+    /* Existing strikethrough preserved, including escaped tilde inside ~~...~~ */
+    const char *esc_strike = "~~deleted~~ and ~~a\\~b~~ and \\~lit\\~ and H~2~O";
+    html = apex_markdown_to_html(esc_strike, strlen(esc_strike), &unified_opts);
+    assert_contains(html, "<del>deleted</del>", "Strikethrough still works in Unified mode");
+    assert_contains(html, "<del>a~b</del>", "Escaped tilde inside strikethrough stays literal");
+    assert_contains(html, "and ~lit~ and H<sub>2</sub>O", "Escaped tilde and subscript coexist with strikethrough");
+    apex_free_string(html);
+
     bool had_failures = suite_end(suite_failures);
     print_suite_title("Superscript, Subscript, Underline, Delete, and Highlight Tests", had_failures, false);
 }
