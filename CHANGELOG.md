@@ -2,6 +2,16 @@
 
 All notable changes to Apex will be documented in this file.
 
+## [1.1.65] - 2026-12-25
+
+### Changed
+
+- **Widont** now joins only a last heading word of 5 characters or fewer, so a longer last word can wrap.
+
+### Fixed
+
+- **Timestamp transcripts** such as `[00:00:00] Speaker text` keep the blank lines between turns instead of collapsing into one paragraph.
+
 ## [1.1.64] - 2026-12-18
 
 ### New
@@ -3598,6 +3608,7 @@ Based on [cmark-gfm](https://github.com/github/cmark-gfm) by GitHub
 
 Developed for [Marked](https://marked2app.com) by Brett Terpstra
 
+[1.1.65]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.65
 [1.1.64]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.64
 [1.1.63]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.63
 [1.1.62]: https://github.com/ApexMarkdown/apex/releases/tag/v1.1.62
